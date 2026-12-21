@@ -1,0 +1,93 @@
+# -*- coding: utf-8; mode: tcl; tab-width: 4; indent-tabs-mode: nil; c-basic-offset: 4 -*- vim:fenc=utf-8:ft=tcl:et:sw=4:ts=4:sts=4
+
+PortSystem          1.0
+
+name                docker-sandboxes
+version             0.57.0
+revision            0
+categories          devel
+maintainers         {@eyebrowkang}
+license             Restrictive
+
+homepage            https://docs.docker.com/ai/sandboxes/
+description         Docker Sandboxes CLI and bundled microVM runtime
+long_description    Docker Sandboxes runs coding agents in isolated microVMs. \
+                    This port installs Docker's official prebuilt sbx bundle, \
+                    including its private runtime and shell completions. \
+                    Docker Desktop and a host Docker Engine are not required.
+
+# Follow Docker's supported host policy, not the build host's SDK version.
+# See docs/ports/docker-sandboxes.md for the upstream minos metadata discrepancy.
+platforms           {darwin >= 23}
+supported_archs     arm64
+installs_libs       no
+use_xcode           no
+
+master_sites        https://github.com/docker/sbx-releases/releases/download/v${version}/
+distname            DockerSandboxes-darwin
+dist_subdir         ${name}/${version}
+checksums           rmd160  80e5c76ffb7ec7ffa1b69b7f4a28b1719e7f6d7b \
+                    sha256  5db7df0d8d98ffe55ed8538c2351c73fa9fa7a941fced58e94325e7f2b109954 \
+                    size    152346780
+
+extract.mkdir       yes
+use_configure       no
+build               {}
+
+pre-fetch {
+    if {${os.platform} ne "darwin" || ${os.major} < 23} {
+        return -code error "Docker Sandboxes requires macOS 14 or later."
+    }
+    if {${configure.build_arch} ne "arm64"} {
+        return -code error "Docker Sandboxes requires Apple silicon (arm64)."
+    }
+}
+
+destroot {
+    # Keep the upstream layout (bin/* are relative symlinks into Sbx.app) and
+    # the signed Mach-O bytes, helper binaries and VM resources.
+    set bundle ${destroot}${prefix}/libexec/${name}
+    xinstall -d ${bundle}
+    foreach entry {bin Sbx.app LICENSE THIRD-PARTY-NOTICES} {
+        copy ${worksrcpath}/${entry} ${bundle}/
+    }
+
+    xinstall -d ${destroot}${prefix}/bin
+    ln -s ../libexec/${name}/Sbx.app/Contents/MacOS/sbx ${destroot}${prefix}/bin/sbx
+
+    xinstall -d ${destroot}${prefix}/share/bash-completion/completions \
+                ${destroot}${prefix}/share/zsh/site-functions \
+                ${destroot}${prefix}/share/fish/vendor_completions.d
+    xinstall -m 0644 ${worksrcpath}/Sbx.app/Contents/Resources/completions/bash/sbx \
+        ${destroot}${prefix}/share/bash-completion/completions/sbx
+    xinstall -m 0644 ${worksrcpath}/Sbx.app/Contents/Resources/completions/zsh/_sbx \
+        ${destroot}${prefix}/share/zsh/site-functions/_sbx
+    xinstall -m 0644 ${worksrcpath}/Sbx.app/Contents/Resources/completions/fish/sbx.fish \
+        ${destroot}${prefix}/share/fish/vendor_completions.d/sbx.fish
+}
+
+notes "
+Run sbx as your normal user, not with sudo:
+    sbx version
+    sbx login
+
+If you use SBX_NO_TELEMETRY, save your opt-out before upgrading to 0.57:
+    sbx settings set telemetry.disabled true
+    sbx daemon restart
+
+Before upgrading to 0.55, migrate any affected environment overrides with
+sbx settings set. External endpoints need HTTPS for host credential injection.
+See https://github.com/docker/sbx-releases/releases/tag/v${version}
+
+Before upgrading or uninstalling, stop the per-user daemon yourself:
+    sbx daemon stop
+
+This port does not start services, log in, or remove sandbox/user data.
+Docker's bundle is proprietary and subject to its own license.
+Runtime testing on macOS 15 is still pending; see
+https://github.com/eyebrowkang/ports/blob/main/docs/ports/docker-sandboxes.md
+"
+
+livecheck.type      regex
+livecheck.url       https://api.github.com/repos/docker/sbx-releases/releases/latest
+livecheck.regex     {"tag_name":\s*"v([0-9.]+)"}

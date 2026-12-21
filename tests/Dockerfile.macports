@@ -1,0 +1,54 @@
+# MacPorts base built from source on Debian, so `port lint`, `portindex` and the
+# destroot staging test can run on this Linux host. Packaging correctness only —
+# nothing here proves any macOS runtime behaviour.
+FROM debian:bookworm-slim
+
+ARG MACPORTS_VERSION=2.12.6
+
+# registry.so bakes an RPATH into the vendored sqlite under the build tree, so a
+# plain `rm -rf` of the source leaves `port` unable to load its registry. The
+# install step below keeps exactly that one directory alive.
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential curl ca-certificates tcl-dev libcurl4-openssl-dev \
+        libssl-dev libsqlite3-dev git python3 xz-utils bsdextrautils \
+        libarchive-tools zip unzip mtree-netbsd \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/mtree-netbsd /usr/local/bin/mtree
+
+RUN useradd --system --home-dir /var/empty --shell /usr/sbin/nologin macports
+
+RUN curl -fsSL "https://github.com/macports/macports-base/releases/download/v${MACPORTS_VERSION}/MacPorts-${MACPORTS_VERSION}.tar.bz2" \
+        -o /tmp/macports.tar.bz2 \
+    && mkdir -p /tmp/mpsrc && tar -xjf /tmp/macports.tar.bz2 -C /tmp/mpsrc --strip-components=1 \
+    && cd /tmp/mpsrc \
+    && ./configure --enable-readline --with-install-user=root --with-install-group=root \
+    && make -j"$(nproc)" \
+    && make install \
+    && rm -rf /tmp/macports.tar.bz2 \
+    && mkdir -p /tmp/mpsrc-keep/vendor/vendor-destroot/opt/local/libexec/macports/lib \
+    && cp -a /tmp/mpsrc/vendor/vendor-destroot/opt/local/libexec/macports/lib/sqlite3.* \
+             /tmp/mpsrc-keep/vendor/vendor-destroot/opt/local/libexec/macports/lib/ \
+    && rm -rf /tmp/mpsrc && mv /tmp/mpsrc-keep /tmp/mpsrc
+
+ENV PATH=/opt/local/bin:/opt/local/sbin:$PATH
+
+# The overlay's Portfiles use PortGroups (golang, cargo) that live in the
+# official ports tree, not in macports-base. Ship just _resources plus the
+# ports the overlay depends on as a second source, so PortGroup lookups and
+# `port lint` dependency checks resolve without rsyncing the whole tree.
+#
+# It must carry the [default] tag: macports::getportresourcepath falls back to
+# the DEFAULT source for PortGroups the first source lacks, and the stock
+# rsync:// default is never fetched inside this container.
+RUN git clone --depth 1 --filter=blob:none --sparse \
+        https://github.com/macports/macports-ports.git /opt/mp-resources \
+    && cd /opt/mp-resources \
+    && git sparse-checkout set _resources lang/go textproc/go-md2man \
+           lang/rust devel/cargo archivers/zlib devel/openssl3 \
+    && rm -rf /opt/mp-resources/.git \
+    && chmod -R a+rX /opt/mp-resources \
+    && printf 'file:///opt/mp-resources [default]\n' > /opt/local/etc/macports/sources.conf \
+    && cd /opt/mp-resources && portindex
+
+WORKDIR /repo

@@ -1,0 +1,71 @@
+name: Publish
+# Index, sign and publish the ports tree for the rsync/https mirrors
+# (see docs/publishing.md). Mirrors poll the "snapshot" release.
+# Pull requests only build, unsigned.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  publish:
+    name: Index and sign
+    runs-on: macos-15
+    timeout-minutes: 20
+    permissions:
+      contents: write # the snapshot release
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          path: ports
+          persist-credentials: false
+      # Only the PortGroups etc. of the official tree, as the default source.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: macports/macports-ports
+          path: official
+          sparse-checkout: _resources
+          persist-credentials: false
+      # Per-platform variables for portindex -p, as the official indexes use.
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: macports/mpbb
+          path: mpbb
+          sparse-checkout: index_vars
+          persist-credentials: false
+      - name: Install MacPorts
+        timeout-minutes: 8
+        run: ports/publish/ci/install-macports.sh "$GITHUB_WORKSPACE/official"
+      - name: Build (unsigned)
+        if: github.event_name == 'pull_request'
+        run: |
+          PATH=/opt/local/bin:$PATH ports/publish/build.sh -o "$RUNNER_TEMP/out" -v "$GITHUB_WORKSPACE/mpbb/index_vars"
+          ls -lR "$RUNNER_TEMP/out/site"
+      - name: Build and sign
+        if: github.event_name != 'pull_request'
+        env:
+          SECKEY: ${{ secrets.PORTS_SIGNIFY_SECKEY }}
+        run: |
+          [ -n "$SECKEY" ] || { echo "secret PORTS_SIGNIFY_SECKEY is not set" >&2; exit 1; }
+          umask 077
+          key=$RUNNER_TEMP/ports.sec
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$SECKEY" > "$key"
+          PATH=/opt/local/bin:$PATH ports/publish/build.sh -o "$RUNNER_TEMP/out" -s "$key" -v "$GITHUB_WORKSPACE/mpbb/index_vars"
+          cat "$RUNNER_TEMP/out/site/manifest"
+      - name: Upload to the snapshot release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view snapshot -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create snapshot -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+              --title "Ports snapshot" --notes "Signed bundle for the mirrors, replaced on every push." \
+              --prerelease
+          fi
+          gh release upload snapshot -R "$GITHUB_REPOSITORY" --clobber "$RUNNER_TEMP/out/bundle.sig"
