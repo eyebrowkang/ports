@@ -35,9 +35,8 @@ Intel.
 
 ## Using the sync source
 
-> **Status:** the public mirror and its signing key are not online yet.
-> `<host>` below stands for the mirror address, which will be filled in when
-> it is.
+> **Status:** the public mirror is not online yet. `<host>` below stands for
+> its address, which will be filled in when it is.
 
 MacPorts only accepts a tarball source whose signature it can verify, so the
 setup has two steps.
