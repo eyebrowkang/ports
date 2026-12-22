@@ -35,9 +35,6 @@ Intel.
 
 ## Using the sync source
 
-> **Status:** the public mirror is not online yet. `<host>` below stands for
-> its address, which will be filled in when it is.
-
 MacPorts only accepts a tarball source whose signature it can verify, so the
 setup has two steps.
 
@@ -54,7 +51,7 @@ echo /opt/local/etc/macports/eyebrowkang-ports.pub | sudo tee -a /opt/local/etc/
 line *above* the line tagged `[default]`:
 
 ```text
-rsync://<host>/macports/ports.tar.gz
+rsync://ports.utlas.de/macports/ports.tar.gz
 rsync://rsync.macports.org/macports/release/tarballs/ports.tar.gz [default]
 ```
 
@@ -62,7 +59,7 @@ Keep `[default]` on the official line; do not add it to this one. Then sync:
 
 ```sh
 sudo port sync
-port file docker    # .../sources/<host>/macports/ports/devel/docker/Portfile
+port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Portfile
 ```
 
 From now on `sudo port selfupdate` and `sudo port sync` update this source
@@ -71,10 +68,10 @@ together with the official one.
 Good to know:
 
 - **HTTPS instead of rsync.** If outgoing TCP port 873 is blocked, use
-  `https://<host>/ports.tar.gz` instead. MacPorts 2.12.7 has a bug in this
-  path: run non-interactively (scripts, launchd, `-q`) and without `-v`, it
-  fails with `can't read "verboseflag"`. It works in a terminal or with `-v`;
-  the fix ships with MacPorts 2.13.0. rsync is not affected.
+  `https://ports.utlas.de/ports.tar.gz` instead. MacPorts 2.12.7 has a bug in
+  this path: run non-interactively (scripts, launchd, `-q`) and without `-v`,
+  it fails with `can't read "verboseflag"`. It works in a terminal or with
+  `-v`; the fix ships with MacPorts 2.13.0. rsync is not affected.
 - **What the key is trusted for.** The tarball and the indexes are signed in
   GitHub Actions with a key kept as a repository secret; the mirrors hold no
   keys and cannot forge files. Keys listed in `pubkeys.conf` are also accepted

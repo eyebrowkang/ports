@@ -29,8 +29,6 @@ port，其余软件照常用官方树。
 
 ## 使用同步源
 
-> **状态：** 公开镜像还没有上线。下文的 `<host>` 是镜像地址的占位符，上线后会填上。
-
 MacPorts 只接受能验证签名的 tarball 源，所以接入分两步。
 
 **1. 信任签名公钥**（只需一次）。公钥从 GitHub 上的本仓库下载，不从镜像下载：
@@ -44,7 +42,7 @@ echo /opt/local/etc/macports/eyebrowkang-ports.pub | sudo tee -a /opt/local/etc/
 **2. 添加源**：在 `/opt/local/etc/macports/sources.conf` 里带 `[default]` 的那一行**上方**单独加一行：
 
 ```text
-rsync://<host>/macports/ports.tar.gz
+rsync://ports.utlas.de/macports/ports.tar.gz
 rsync://rsync.macports.org/macports/release/tarballs/ports.tar.gz [default]
 ```
 
@@ -52,14 +50,14 @@ rsync://rsync.macports.org/macports/release/tarballs/ports.tar.gz [default]
 
 ```sh
 sudo port sync
-port file docker    # .../sources/<host>/macports/ports/devel/docker/Portfile
+port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Portfile
 ```
 
 之后 `sudo port selfupdate` 和 `sudo port sync` 会把本源和官方源一起更新。
 
 说明：
 
-- **用 HTTPS 代替 rsync。** 如果出站的 TCP 873 端口不通，把这一行换成 `https://<host>/ports.tar.gz`。
+- **用 HTTPS 代替 rsync。** 如果出站的 TCP 873 端口不通，把这一行换成 `https://ports.utlas.de/ports.tar.gz`。
   MacPorts 2.12.7 在这条路径上有个 bug：非交互运行（脚本、launchd、`-q`）且没加 `-v` 时会报
   `can't read "verboseflag"`。在终端里运行或加 `-v` 没问题；修复会随 MacPorts 2.13.0 发布。rsync 不受影响。
 - **公钥的信任范围。** tarball 和索引在 GitHub Actions 里签名，私钥作为仓库 secret 保存；镜像服务器上没有密钥，

@@ -12,8 +12,8 @@ push to main ──► GitHub Actions (macOS 15, arm64)
                   └─► release "snapshot", asset bundle.sig (signed tar.gz)
                                 ▲ polled every 5 minutes, verified
 mirror ─────────────────────────┘ releases/<time>-<commit>/, "current" symlink swapped atomically
-   ├─ rsyncd   rsync://<host>/macports/ports.tar.gz
-   └─ HTTPS    https://<host>/ports.tar.gz
+   ├─ rsyncd   rsync://ports.utlas.de/macports/ports.tar.gz
+   └─ HTTPS    https://ports.utlas.de/ports.tar.gz
 ```
 
 The private key exists only as a GitHub Actions secret. Mirrors hold no key:
