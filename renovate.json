@@ -1,0 +1,104 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Run by .github/workflows/renovate.yml, see docs/maintenance.md. Nothing is merged automatically: a merge to main publishes the ports.",
+  "extends": ["config:recommended", ":semanticCommits"],
+  "enabledManagers": ["custom.regex", "dockerfile", "github-actions"],
+  "vulnerabilityAlerts": { "enabled": false },
+  "ignorePaths": [],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Ports of a prebuilt binary from GitHub releases",
+      "managerFilePatterns": ["/^[^/]+/[^/]+/Portfile$/"],
+      "matchStrings": [
+        "\\nname\\s+(?<depName>\\S+)\\nversion\\s+(?<currentValue>\\S+)\\n[\\s\\S]*?\\nmaster_sites\\s+https://github\\.com/(?<packageName>[^/\\s]+/[^/\\s]+)/releases/download/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Go ports built from source on code.forgejo.org",
+      "managerFilePatterns": ["/^[^/]+/[^/]+/Portfile$/"],
+      "matchStrings": [
+        "\\ngo\\.setup\\s+code\\.forgejo\\.org/(?<packageName>\\S+)\\s+(?<currentValue>\\S+)\\s+v\\n[\\s\\S]*?\\nname\\s+(?<depName>\\S+)\\n"
+      ],
+      "datasourceTemplate": "forgejo-releases",
+      "registryUrlTemplate": "https://code.forgejo.org",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "MacPorts base in the test image",
+      "managerFilePatterns": ["/^tests/Dockerfile\\.macports$/"],
+      "matchStrings": ["\\nARG MACPORTS_VERSION=(?<currentValue>\\S+)"],
+      "depNameTemplate": "macports/macports-base",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "MacPorts base on the publish runner; this datasource also finds the sha256 of the new installer",
+      "managerFilePatterns": ["/^publish/ci/install-macports\\.sh$/"],
+      "matchStrings": ["\\ntag=(?<currentValue>\\S+)\\n[\\s\\S]*?\\nsha256=(?<currentDigest>[a-f0-9]{64})\\n"],
+      "depNameTemplate": "macports/macports-base",
+      "datasourceTemplate": "github-release-attachments"
+    },
+    {
+      "customType": "regex",
+      "description": "Images named in the test script and in the Renovate workflow",
+      "managerFilePatterns": ["/^tests/run-in-docker\\.sh$/", "/^\\.github/workflows/renovate\\.yml$/"],
+      "matchStrings": [
+        "GO_IMAGE:-(?<depName>golang):(?<currentValue>[0-9.]+)\\}",
+        "(?<depName>ghcr\\.io/renovatebot/renovate):(?<currentValue>[0-9.]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Ports: scripts/update-port.py adds the checksums and what else follows from the version. One pull request per port, for its highest version",
+      "matchFileNames": ["*/*/Portfile"],
+      "semanticCommitType": "feat",
+      "semanticCommitScope": "{{depName}}",
+      "commitMessageTopic": "",
+      "commitMessageExtra": "to {{newVersion}}",
+      "separateMajorMinor": false,
+      "postUpgradeTasks": {
+        "commands": ["python3 scripts/update-port.py {{{depName}}}"],
+        "fileFilters": ["*/*/Portfile", "*/*/files/*"],
+        "installTools": { "python": {} }
+      },
+      "prBodyNotes": [
+        "`scripts/update-port.py` set the checksums from the files MacPorts will fetch. **Merging publishes the port.** Before that, read the release notes and [what to check](https://github.com/eyebrowkang/ports/blob/main/docs/maintenance.md#reviewing-an-update)."
+      ]
+    },
+    {
+      "description": "Both copies of MacPorts base move together",
+      "matchPackageNames": ["macports/macports-base"],
+      "groupName": "MacPorts base",
+      "semanticCommitType": "build"
+    },
+    {
+      "matchFileNames": ["tests/**"],
+      "matchPackageNames": ["!macports/macports-base"],
+      "semanticCommitType": "test"
+    },
+    {
+      "matchManagers": ["github-actions"],
+      "semanticCommitType": "ci"
+    },
+    {
+      "description": "Renovate is released several times a day",
+      "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
+      "semanticCommitType": "ci",
+      "extends": ["schedule:monthly"]
+    },
+    {
+      "description": "publish/ci/install-macports.sh installs the package for macOS 15: another runner needs changes there first",
+      "matchDatasources": ["github-runners"],
+      "matchPackageNames": ["macos"],
+      "dependencyDashboardApproval": true
+    }
+  ]
+}

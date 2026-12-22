@@ -167,7 +167,7 @@ alternatives are in [docs/local-checkout.md](docs/local-checkout.md).
 ```text
 devel/<port>/      Portfiles and their files/
 publish/           builds, signs and packs the sync source (docs/publishing.md)
-scripts/           check-upstream.py: compares versions with upstream and MacPorts
+scripts/           updates ports, compares versions with upstream and MacPorts
 tests/             packaging checks in a Linux container with real MacPorts base
 docs/              per-port notes, maintenance and publishing
 ```
@@ -179,8 +179,9 @@ docs/              per-port notes, maintenance and publishing
 - [docs/local-checkout.md](docs/local-checkout.md): using a clone as a source.
 - [docs/ports/](docs/ports/): what each port does differently and why.
 
-Issues and pull requests are welcome. Pull requests are indexed on a macOS
-runner, so a Portfile that does not parse fails the check.
+Issues and pull requests are welcome. Pull requests run the packaging checks
+and are indexed on a macOS runner. Renovate opens them for new upstream
+versions; a maintainer reviews and merges them.
 
 ## License
 

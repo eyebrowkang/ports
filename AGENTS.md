@@ -13,6 +13,9 @@ devel/<port>/Portfile, files/   docker-buildx-plugin, docker-compose-plugin,
 publish/build.sh                index, pack and sign the sync source
 publish/ci/                     MacPorts setup on the GitHub macOS runner
 .github/workflows/publish.yml   builds on PRs, signs and publishes on main
+.github/workflows/test.yml      runs tests/ on PRs
+.github/workflows/renovate.yml  opens update PRs; rules in renovate.json
+scripts/update-port.py          sets the version, checksums and what follows from them
 scripts/check-upstream.py       read-only version check against upstream and MacPorts
 tests/                          packaging checks in a Linux container (real MacPorts base)
 docs/                           maintenance, publishing, local checkout, ports/<port>.md
@@ -23,19 +26,21 @@ docs/                           maintenance, publishing, local checkout, ports/<
 ## Commands
 
 ```sh
+scripts/update-port.py PORT VERSION     # update a port
 python3 scripts/check-upstream.py       # which ports are behind
 python3 tests/test-check-upstream.py    # after changing check-upstream.py
+python3 tests/test-update-port.py       # after changing update-port.py, renovate.json or a port
 tests/run-in-docker.sh                  # lint, metadata and portindex for all ports
 SBX_TARBALL=... BUILDX_BINARY=... FORGEJO_RUNNER_DISTFILE=... \
     tests/run-in-docker.sh              # deeper checks, one variable per port
-shellcheck publish/build.sh publish/ci/install-macports.sh
+shellcheck publish/build.sh publish/ci/install-macports.sh tests/*.sh
 ```
 
 ## Rules
 
-1. **Versions and checksums come from real downloads.** Compute `rmd160`,
-   `sha256` and `size` from the file MacPorts will fetch. GitHub source
-   archives are `/archive/vX.Y.Z.tar.gz`, not `/tarball/`.
+1. **Versions and checksums come from real downloads.** Set them with
+   `scripts/update-port.py`, which downloads the file MacPorts will fetch;
+   never type them from memory or from release notes.
 2. **Linux proves packaging, not behaviour.** No Darwin binary has ever run in
    the test container. Anything about runtime behaviour on macOS is
    "unverified" until it has been tried on a Mac; never state it as a result.
@@ -48,8 +53,9 @@ shellcheck publish/build.sh publish/ci/install-macports.sh
    up; follow "Dropping an override" in `docs/maintenance.md`.
 7. **`check-upstream.py` only compares versions.** "All up to date" does not
    mean the ports are correct.
-8. **Every port needs an entry in `check-upstream.py`**; the script fails on a
-   Portfile it does not know.
+8. **Every port needs an entry in `check-upstream.py` and a match in
+   `renovate.json`**; the script and `tests/test-update-port.py` fail on a
+   Portfile they do not know.
 9. **Nothing secret goes into the repository.** The signing key lives only in
    the `PORTS_SIGNIFY_SECKEY` secret; only `.pub` files belong in
    `publish/keys/`.
@@ -62,9 +68,10 @@ Keep these in sync with the Portfiles:
 
 - the ports table in `README.md` and `README.zh-CN.md` (the two READMEs carry
   the same content);
-- the expected versions in `tests/check-port.sh`, `SBX_VERSION` in
-  `tests/run-all.sh`, and the checksums in `tests/check-buildx-layout.py`;
 - the port's page under `docs/ports/`.
+
+Tests read versions and checksums from the Portfiles. Do not repeat them
+elsewhere: an update should change nothing but the port's directory.
 
 ## Style
 

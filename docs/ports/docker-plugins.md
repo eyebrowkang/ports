@@ -25,9 +25,8 @@ version. That alone is not a reason to drop an override; see
   as `${prefix}/libexec/docker/cli-plugins/docker-buildx`, with a relative
   symlink `${prefix}/bin/docker-buildx`.
 - The completions in `files/` were generated with
-  `docker-buildx completion <shell>` from the Linux binary of the same release
-  (after checking it against upstream's `checksums.txt`) and are installed
-  without edits:
+  `docker-buildx completion <shell>` by the Linux binary of the same release
+  and are installed without edits:
   - `share/bash-completion/completions/docker-buildx`
   - `share/fish/vendor_completions.d/docker-buildx.fish`
   - `share/zsh/site-functions/_docker-buildx`
@@ -111,12 +110,10 @@ docker info --format '{{range .ClientInfo.Plugins}}{{.Name}} {{.Path}}{{"\n"}}{{
 
 On top of the general steps in [maintenance.md](../maintenance.md):
 
-- **buildx:** compare the sha256 with upstream's `checksums-signed.txt`.
-  Regenerate the completions from the Linux binary of the same release and
-  update `files/` if they changed. Update the checksums that
-  `tests/check-buildx-layout.py` expects.
-- **compose:** compare the sha256 with the checksum file published with the
-  release.
+- **buildx:** `scripts/update-port.py` also regenerates the completions in
+  `files/`. A diff there is expected when commands or flags changed.
+- **compose:** nothing else; the wrappers in `files/` do not depend on the
+  version.
 
 To test the buildx staging and layout:
 

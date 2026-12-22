@@ -94,21 +94,18 @@ Notes:
 
 On top of the general steps in [maintenance.md](../maintenance.md):
 
-1. The source archive is
-   `https://code.forgejo.org/forgejo/runner/archive/vX.Y.Z.tar.gz`.
-2. Sync `go.toolchain_min` with the `go` directive in `go.mod`, and check that
-   the official MacPorts `go` is at least that version.
-3. On a major version change, update the module path in the `-X` flag.
-4. Check whether upstream's `Makefile` changed the version variable in
-   `LDFLAGS`.
-5. Older release branches still get maintenance releases, so the newest
+1. If `go.toolchain_min` changed, check that the official MacPorts `go` is at
+   least that version.
+2. On a major version change, read the release notes for removed commands and
+   configuration, and check the commands in `notes` and on this page.
+3. Older release branches still get maintenance releases, so the newest
    release is not always the highest version. `/releases/latest` and
    `port livecheck` can point at an older series; the port sets
    `livecheck.type none` and `scripts/check-upstream.py` picks the highest
-   stable version instead. After changing that logic, run
+   stable version instead, as Renovate does. After changing that logic, run
    `python3 tests/test-check-upstream.py`.
-6. Run a real build with the new archive (needs network access for Go
-   modules):
+4. Run a real build with the new archive (needs network access for Go
+   modules), as the `Test` workflow does:
 
    ```sh
    FORGEJO_RUNNER_DISTFILE=/path/to/vX.Y.Z.tar.gz tests/run-in-docker.sh

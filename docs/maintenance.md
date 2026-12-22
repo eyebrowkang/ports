@@ -16,6 +16,7 @@ Two rules apply throughout:
 ## Tools
 
 ```sh
+scripts/update-port.py PORT VERSION  # update a port, checksums included
 python3 scripts/check-upstream.py    # which ports are behind
 tests/run-in-docker.sh               # lint, metadata and portindex for every port
 ```
@@ -42,45 +43,85 @@ checks also prove the Portfile's phases on Linux. `port lint` catches missing
 required fields, but not wrong values (an invalid `license` passes, for
 example).
 
-Pull requests also run the publish workflow without signing. It indexes the
-tree on a macOS runner for every published platform, so a Portfile that fails
-to parse on macOS fails the pull request.
+Pull requests run all of these, deeper checks included, in the `Test` workflow
+(`.github/workflows/test.yml`), after verifying every port's checksums against
+a fresh download. They also run the publish workflow without signing. It
+indexes the tree on a macOS runner for every published platform, so a Portfile
+that fails to parse on macOS fails the pull request.
 
 ## Updating a port
 
-1. **Find what changed.** Run `check-upstream.py`, then read the upstream
-   release notes.
-2. **Edit the Portfile.** Where the version lives depends on the kind of port:
+An update normally changes only fixed lines of the Portfile: the version and
+the three checksums. Renovate prepares it as a pull request; the rest is a
+[review](#reviewing-an-update). To do it by hand, or for a version Renovate
+does not offer:
 
-   | Kind | Ports | Version is in |
-   | :--- | :--- | :--- |
-   | Go source (`golang` PortGroup) | forgejo-runner | `go.setup <path> <version> v` |
-   | Prebuilt upstream binary | docker-buildx-plugin, docker-compose-plugin, docker-sandboxes | `version` |
+```sh
+scripts/update-port.py docker-compose-plugin 5.8.1
+```
 
-   Set `revision` back to `0` when the version changes.
-3. **Update the checksums** from the file MacPorts will fetch. For GitHub
-   source archives that is `https://github.com/<owner>/<repo>/archive/vX.Y.Z.tar.gz`
-   (not `/tarball/`, which has different bytes). Python computes all three
-   values:
+The script downloads the file MacPorts will fetch and sets everything that
+follows from the version:
 
-   ```sh
-   python3 -c 'import hashlib, sys; d = open(sys.argv[1], "rb").read(); print("rmd160", hashlib.new("ripemd160", d).hexdigest()); print("sha256", hashlib.sha256(d).hexdigest()); print("size  ", len(d))' file.tar.gz
-   ```
+- the `version` or `go.setup` line and the checksums. A GitHub release asset
+  must also match the sha256 GitHub publishes for it;
+- `revision`, back to `0` when the file changed;
+- for Go ports, `go.toolchain_min` and the module path in the `-X` flag, from
+  `go.mod`. It stops if the variable that `-X` sets is gone;
+- for docker-buildx-plugin, the completions in `files/`.
 
-   Where upstream publishes checksums, compare the sha256.
-4. **Do the port-specific checks** in its page under [ports/](ports/): the
-   buildx completions, the Go toolchain minimum, the sbx file list, and so on.
-5. **Update the tests:** the expected version in `tests/check-port.sh`, and
-   for sbx `SBX_VERSION` in `tests/run-all.sh`; for buildx, the checksums in
-   `tests/check-buildx-layout.py`.
-6. **Run the tests**, including the deeper check for the port you changed.
-7. **Commit** with a [Conventional Commits](https://www.conventionalcommits.org/)
-   message such as `feat(docker-buildx-plugin): update to 0.39.1`. Several ports
-   can go into one commit (`feat: update buildx to 0.39.1 and compose to 5.8.1`);
-   mention layout changes in the body.
+Without a version it does the same for the version already in the Portfile. It
+never edits `destroot`, `notes` or documentation.
 
-If an update needs user action (stopping a daemon, migrating a setting), add
-it to the port's `notes`.
+Then [review the update](#reviewing-an-update), run the tests including the
+deeper check for the port, and commit with a
+[Conventional Commits](https://www.conventionalcommits.org/) message such as
+`feat(docker-buildx-plugin): update to 0.39.1`. Several ports can go into one
+commit (`feat: update buildx to 0.39.1 and compose to 5.8.1`); mention layout
+changes in the body.
+
+### Reviewing an update
+
+Green checks mean that the checksums match, the port still installs what the
+tests expect, and the Portfile parses on macOS. They do not show whether the
+software works on a Mac. Before merging, which publishes the port:
+
+1. **Read the release notes** in the pull request. If the update needs user
+   action (stopping a daemon, migrating a setting), add it to the port's
+   `notes`.
+2. **Do the port-specific checks** in its page under [ports/](ports/).
+3. **Look at the official version** in the comment on the pull request. If it
+   has caught up, consider [dropping the override](#dropping-an-override).
+4. If in doubt, try the branch on a Mac from a
+   [local checkout](local-checkout.md).
+
+You can push fixes to Renovate's branch. It then leaves the branch alone, so
+do that last.
+
+## Renovate
+
+The `Renovate` workflow (`.github/workflows/renovate.yml`) runs every day and
+on demand. It opens one pull request per port with a new version, and others
+for the tools this repository pins: MacPorts base (test image and publish
+runner), the Go image of the build test, GitHub Actions, runner images, and
+Renovate itself once a month. The rules are in `renovate.json`. The issue
+"Dependency Dashboard" lists everything it found, including what waits for an
+approval there. Nothing is merged automatically.
+
+- **How a port is updated.** Renovate raises the version, then runs
+  `scripts/update-port.py` on the branch before committing. If the script
+  fails, the pull request says so and its `renovate/artifacts` status fails.
+  Fix the cause, then tick the retry box in the pull request.
+- **Which ports it finds.** `renovate.json` recognises prebuilt binaries from
+  GitHub releases and Go ports from `code.forgejo.org`. Another kind of port
+  needs another entry in `customManagers`; `tests/test-update-port.py` fails
+  for a Portfile that no entry matches.
+- **Token.** Secret `RENOVATE_TOKEN`: a fine-grained personal access token
+  limited to this repository, with read and write access to Contents, Issues,
+  Pull requests, Commit statuses and Workflows. When it expires, the workflow
+  fails; replace the secret.
+- **Inactivity.** GitHub disables scheduled workflows after 60 days without a
+  commit. Enable it again on the Actions page.
 
 ## Adding a port
 
@@ -103,16 +144,16 @@ it to the port's `notes`.
      on Mach-O files.
    - Set `maintainers {@eyebrowkang} openmaintainer`, or your own handle if
      you will maintain it.
-3. **Add it to the tests:** a `check_port` line in `tests/check-port.sh`, and
-   raise the expected number of parsed ports there. If `port lint` needs an
-   official port the test image does not have (dependencies must resolve),
-   add it to the sparse checkout in `tests/Dockerfile.macports` and rebuild
-   the image (`docker rmi macports-lint:2.12.6`). For prebuilt bundles,
-   consider a layout check like `tests/stage-port.tcl` and
-   `tests/check-layout.py`.
-4. **Add it to `scripts/check-upstream.py`:** an entry in `PORTS` with the
-   upstream repository (`owner/repo` for GitHub, `host/owner/repo` for
-   Forgejo or Gitea) and the regex that reads its version.
+3. **Add it to the tests.** Lint and metadata checks find it by themselves. If
+   `port lint` needs an official port the test image does not have
+   (dependencies must resolve), add it to the sparse checkout in
+   `tests/Dockerfile.macports`. For prebuilt bundles, consider a layout check
+   like `tests/stage-port.tcl` and `tests/check-layout.py`.
+4. **Make its updates known:** an entry in `PORTS` in
+   `scripts/check-upstream.py` with the upstream repository (`owner/repo` for
+   GitHub, `host/owner/repo` for Forgejo or Gitea) and the regex that reads
+   its version, and a match in `renovate.json` (see [Renovate](#renovate)).
+   Check that `scripts/update-port.py <name>` leaves the Portfile unchanged.
 5. **Document it:** a row in the ports table of both `README.md` and
    `README.zh-CN.md`, and a page under [ports/](ports/) if anything about it
    is unusual (layout, patches, platform limits, build-time network access).
@@ -128,9 +169,8 @@ Do not drop an override automatically. Read the official Portfile and check
 whether what the override adds (patches, completions, symlinks, notes) is still
 missing there and still needed:
 
-- If not, remove the port directory, its line in `tests/check-port.sh` (and
-  the expected count), its entry in `check-upstream.py`, its rows in both
-  READMEs and its documentation.
+- If not, remove the port directory, its entry in `check-upstream.py`, its
+  rows in both READMEs and its documentation.
 - If so, keep it and record the reason in its page under [ports/](ports/).
 
 Users who installed the override keep their version until they upgrade. If

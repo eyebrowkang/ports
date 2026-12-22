@@ -139,7 +139,7 @@ cd /Users/Shared/ports && portindex
 ```text
 devel/<port>/      Portfile 及其 files/
 publish/           构建、签名、打包同步源（docs/publishing.md）
-scripts/           check-upstream.py：对比上游和官方 MacPorts 的版本
+scripts/           更新 port，对比上游和官方 MacPorts 的版本
 tests/             在装有真实 MacPorts base 的 Linux 容器里做打包检查
 docs/              各 port 的说明、维护和发布文档
 ```
@@ -151,7 +151,8 @@ docs/              各 port 的说明、维护和发布文档
 - [docs/local-checkout.md](docs/local-checkout.md)：把 clone 作为源使用。
 - [docs/ports/](docs/ports/)：每个 port 和官方做法的不同之处及原因。
 
-欢迎提 issue 和 pull request。pull request 会在 macOS runner 上生成索引，Portfile 解析失败时检查会报错。
+欢迎提 issue 和 pull request。pull request 会运行打包检查，并在 macOS runner 上生成索引。上游有新版本时由
+Renovate 开 pull request，维护者审核后合并。
 
 ## 许可
 

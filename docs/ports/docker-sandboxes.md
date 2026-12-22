@@ -70,12 +70,9 @@ sbx on macOS 15 has not been tested by this project yet.
 
 On top of the general steps in [maintenance.md](../maintenance.md):
 
-1. Unpack the old and the new tarball and compare the file lists. If files
-   were added, removed or moved, update the `destroot` block, the completion
-   paths and `tests/check-layout.py`. This happened before, when 0.46.0
-   replaced a flat `bin/ libexec/ completions/` layout with `Sbx.app`.
-2. Update `SBX_VERSION` in `tests/run-all.sh`.
-3. Run the layout test with the new tarball:
+1. Read the release notes for changed settings and required actions, and
+   update `notes` in the Portfile.
+2. Run the layout test with the new tarball, as the `Test` workflow does:
 
    ```sh
    SBX_TARBALL=/path/to/DockerSandboxes-darwin.tar.gz tests/run-in-docker.sh
@@ -83,7 +80,10 @@ On top of the general steps in [maintenance.md](../maintenance.md):
 
    It stages the real `destroot` and checks that every file of the release
    keeps its bytes and permissions, that the bundle symlinks are intact, and
-   that `bin/sbx` and the three completions are in place.
+   that `bin/sbx` and the three completions are in place. If it fails because
+   files were added, removed or moved, update the `destroot` block, the
+   completion paths and `tests/check-layout.py`. This happened before, when
+   0.46.0 replaced a flat `bin/ libexec/ completions/` layout with `Sbx.app`.
 
 The Linux test container proves the packaging only. Whether sbx starts, logs
 in and runs sandboxes can only be checked on a Mac.

@@ -25,10 +25,10 @@ signature does not verify.
 `.github/workflows/publish.yml` runs on every push to `main`, on manual
 dispatch, and on pull requests:
 
-1. Install MacPorts 2.12.7 from the official package
-   (`publish/ci/install-macports.sh`, checksum pinned). Its default source is a
-   sparse checkout of the official tree's `_resources`, which is all
-   `portindex` needs to resolve PortGroups; the full tree is never synced.
+1. Install MacPorts from the official package
+   (`publish/ci/install-macports.sh`, version and checksum pinned). Its default
+   source is a sparse checkout of the official tree's `_resources`, which is
+   all `portindex` needs to resolve PortGroups; the full tree is never synced.
 2. Build with `publish/build.sh`, using the platform variables from
    [mpbb](https://github.com/macports/mpbb)'s `index_vars`, the same ones the
    official indexes are built with.

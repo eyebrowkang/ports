@@ -1,0 +1,74 @@
+name: Renovate
+# Open pull requests for new versions of the ports and the build tools
+# (renovate.json, docs/maintenance.md). It merges nothing.
+on:
+  schedule:
+    - cron: "17 1 * * *"
+  workflow_dispatch:
+    inputs:
+      log_level:
+        type: choice
+        options: [info, debug]
+  pull_request:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  renovate:
+    name: Run Renovate
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    concurrency: renovate
+    steps:
+      # RENOVATE_TOKEN is a fine-grained PAT for this repository only: with the
+      # automatic token, CI on the pull requests would wait for an approval and
+      # workflow files could not be updated. update-port.py gets the automatic
+      # token, which is read-only here.
+      - name: Renovate
+        env:
+          RENOVATE_TOKEN: ${{ secrets.RENOVATE_TOKEN }}
+          RENOVATE_REPOSITORIES: ${{ github.repository }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_GIT_AUTHOR: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+          RENOVATE_ALLOWED_COMMANDS: '["^python3 scripts/update-port\\.py [a-z0-9-]+$"]'
+          RENOVATE_CUSTOM_ENV_VARIABLES: '{"GH_TOKEN": "${{ github.token }}"}'
+          LOG_LEVEL: ${{ inputs.log_level || 'info' }}
+        run: |
+          [ -n "$RENOVATE_TOKEN" ] || { echo "secret RENOVATE_TOKEN is not set" >&2; exit 1; }
+          docker run --rm -e LOG_LEVEL -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_ONBOARDING \
+            -e RENOVATE_GIT_AUTHOR -e RENOVATE_ALLOWED_COMMANDS -e RENOVATE_CUSTOM_ENV_VARIABLES \
+            ghcr.io/renovatebot/renovate:45.48.3@sha256:98fb74b537d1e94fe8d599af5f27ef04d64e592d642356f03a45e45bda1afea0
+  comment:
+    # The pull requests belong to the owner of the token, whom GitHub does not
+    # notify of their own activity. This comment does, and says whether the
+    # official tree still needs an override.
+    name: Comment
+    if: >-
+      github.event_name == 'pull_request' && startsWith(github.head_ref, 'renovate/')
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Compare with upstream and the official tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          ports=$(gh pr diff "$PR" --name-only | sed -n 's|^[^/]*/\([^/]*\)/Portfile$|\1|p')
+          {
+            echo "New update from Renovate."
+            if [ -n "$ports" ]; then
+              echo '```text'
+              # shellcheck disable=SC2086
+              python3 scripts/check-upstream.py $ports || true
+              echo '```'
+            fi
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md"
