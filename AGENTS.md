@@ -13,6 +13,7 @@ devel/<port>/Portfile, files/   docker-buildx-plugin, docker-compose-plugin,
 publish/build.sh                index, pack and sign the sync source
 publish/ci/                     MacPorts setup on the GitHub macOS runner
 .github/workflows/publish.yml   builds on PRs, signs and publishes on main
+.github/workflows/rerun-publish.yml  reruns it when GitHub had no macOS runner
 .github/workflows/test.yml      runs tests/ on PRs
 .github/workflows/renovate.yml  opens update PRs; rules in renovate.json
 scripts/update-port.py          sets the version, checksums and what follows from them

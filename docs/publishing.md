@@ -43,6 +43,19 @@ Settings it needs:
 - the matching public key committed as `publish/keys/eyebrowkang-ports.pub`
   (`build.sh` uses the first `*.pub` there and publishes it with the files).
 
+### When no macOS runner is available
+
+GitHub sometimes has no macOS runner to spare. A job that waits for about 15
+minutes is then cancelled before its first step, with the message "The job was
+not acquired by Runner of type hosted even after multiple attempts".
+`.github/workflows/rerun-publish.yml` starts such a run again, up to three
+times, and leaves every other failure alone.
+
+If a run on `main` still fails, mirrors keep serving the previous build, so
+rerun it by hand: `gh run rerun <run id> --failed`. Only do that for the latest
+commit of `main`. A rerun builds its own, older commit with a new build time,
+and mirrors would go back to it.
+
 ## build.sh
 
 ```sh

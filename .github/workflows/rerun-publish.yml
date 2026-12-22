@@ -1,0 +1,49 @@
+name: Rerun Publish
+# GitHub cancels a job that no hosted macOS runner has taken after about 15
+# minutes, before its first step. Start such a Publish run again, up to three
+# times. Every other failure is left alone (docs/publishing.md).
+on:
+  workflow_run:
+    workflows: [Publish]
+    types: [completed]
+permissions: {}
+jobs:
+  rerun:
+    name: Rerun if no runner was available
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt <= 3
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+    steps:
+      - name: Check the failure and rerun
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          # From the pull request's author: only use it as a quoted variable.
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
+        run: |
+          jobs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+          [ -n "$jobs" ] || { echo "No failed job found."; exit 0; }
+          for job in $jobs; do
+            if ! gh api "repos/$GITHUB_REPOSITORY/check-runs/$job/annotations" --jq '.[].message' |
+              grep -q 'was not acquired by Runner'; then
+              echo "Job $job failed for another reason: not rerunning."
+              exit 0
+            fi
+          done
+          # A rerun builds its old commit with a new build time, so mirrors would
+          # go back to it if a newer one has been published since.
+          head=$(gh api "repos/$HEAD_REPO/git/ref/heads/$BRANCH" --jq .object.sha) || head=
+          if [ "$head" != "$SHA" ]; then
+            echo "$SHA is no longer the latest commit of $BRANCH: not rerunning."
+            exit 0
+          fi
+          gh run rerun "$RUN_ID" --failed -R "$GITHUB_REPOSITORY"
+          echo "No runner was available in attempt $ATTEMPT: started attempt $((ATTEMPT + 1))."
