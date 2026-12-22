@@ -2,14 +2,17 @@
 import hashlib
 import os
 from pathlib import Path
+import re
 import sys
 
 binary, prefix = map(Path, sys.argv[1:])
 repo = Path(__file__).resolve().parent.parent
 source = binary.read_bytes()
-assert hashlib.sha256(source).hexdigest() == "7a7f10602f0826d36b046e8db012b4cbfaa4ba56f9d2a5d374fe5bb7ae864fc4"
-assert hashlib.new("ripemd160", source).hexdigest() == "3bfba1e769a3dc95153945c0dd23463df561e459"
-assert len(source) == 65238528
+portfile = (repo / "devel/docker-buildx-plugin/Portfile").read_text()
+expected = dict(re.findall(r"\b(rmd160|sha256|size)\s+(\w+)", portfile))
+assert hashlib.sha256(source).hexdigest() == expected["sha256"]
+assert hashlib.new("ripemd160", source).hexdigest() == expected["rmd160"]
+assert len(source) == int(expected["size"])
 plugin = prefix / "libexec/docker/cli-plugins/docker-buildx"
 assert plugin.read_bytes() == source
 assert plugin.stat().st_mode & 0o777 == 0o755

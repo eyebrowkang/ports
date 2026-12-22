@@ -7,9 +7,13 @@ files: it does not modify the repository, download release assets or compute
 checksums. Deciding whether to update a port, or to drop an override once the
 official tree has caught up, is left to the maintainer.
 
+Arguments limit the check to the named ports. GH_TOKEN, if set, is sent to
+api.github.com only, for the higher rate limit.
+
 Exit status: 0 when every port could be compared, 2 when some could not.
 """
 import json
+import os
 import re
 import sys
 import urllib.error
@@ -35,7 +39,10 @@ STABLE_VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 
 
 def get(url):
-    req = urllib.request.Request(url, headers=UA)
+    headers = dict(UA)
+    if os.environ.get("GH_TOKEN") and url.startswith("https://api.github.com/"):
+        headers["Authorization"] = f"Bearer {os.environ['GH_TOKEN']}"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as r:
         return json.load(r)
 
@@ -137,7 +144,7 @@ def vkey(v):
     return [int(x) if x.isdigit() else x for x in re.split(r"[.\-]", str(v))]
 
 
-def main():
+def main(only=()):
     print("=== upstream check ===")
     print(f"repository: {REPO}")
     print()
@@ -150,8 +157,12 @@ def main():
     if unknown or missing:
         print(f"cannot check everything: no upstream entry={unknown}, entry without Portfile={missing}")
         return 2
+    if set(only) - set(PORTS):
+        print(f"no such port: {', '.join(sorted(set(only) - set(PORTS)))}")
+        return 2
+    checked = {port: entry for port, entry in PORTS.items() if not only or port in only}
     failed = []
-    for port, (repo, _) in PORTS.items():
+    for port, (repo, _) in checked.items():
         local = local_version(port)
         latest, source = upstream_latest(repo)
         official = official_macports(port)
@@ -190,7 +201,7 @@ def main():
         for port, a, b in stale:
             print(f"  {port}: {a} -> {b}")
     elif not failed:
-        print(f"all {len(discovered)} ports are up to date.")
+        print(f"everything checked is up to date.")
     if failed:
         print(f"{len(failed)} could not be compared: {', '.join(failed)}")
     print()
@@ -200,4 +211,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

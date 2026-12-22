@@ -4,9 +4,9 @@
 #
 # Usage:
 #   tests/run-in-docker.sh                 # lint + portindex only
-#   BUILDX_BINARY=/path/to/buildx-v0.39.0.darwin-arm64 tests/run-in-docker.sh
+#   BUILDX_BINARY=/path/to/buildx-vX.Y.Z.darwin-arm64 tests/run-in-docker.sh
 #   SBX_TARBALL=/path/to/DockerSandboxes-darwin.tar.gz tests/run-in-docker.sh
-#   FORGEJO_RUNNER_DISTFILE=/path/to/v13.2.0.tar.gz tests/run-in-docker.sh
+#   FORGEJO_RUNNER_DISTFILE=/path/to/vX.Y.Z.tar.gz tests/run-in-docker.sh
 #
 # The sbx tarball is ~142 MiB and is NOT stored in this repo. Point
 # SBX_TARBALL at a downloaded copy to also exercise the destroot layout test.
@@ -17,7 +17,8 @@
 set -eu
 
 repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
-image="${MACPORTS_IMAGE:-macports-lint:2.12.6}"
+# Tagged with the Dockerfile's checksum, so that a changed Dockerfile is built.
+image="${MACPORTS_IMAGE:-macports-lint:$(cksum < "$repo/tests/Dockerfile.macports" | cut -d' ' -f1)}"
 
 if ! docker image inspect "$image" >/dev/null 2>&1; then
     echo "Building $image (first run takes a few minutes)..."

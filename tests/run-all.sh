@@ -9,8 +9,6 @@ set -eu
 repo=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 cd "$repo"
 
-SBX_VERSION="${SBX_VERSION:-0.57.0}"
-
 echo "=== 1. Checking port lint and metadata ==="
 sh tests/check-port.sh
 
@@ -27,7 +25,8 @@ if [ -f /artifacts/buildx.darwin-arm64 ]; then
 fi
 artifacts_dir="/artifacts"
 if [ ! -f "$artifacts_dir/DockerSandboxes-darwin.tar.gz" ]; then
-    artifacts_dir="$HOME/.cache/docker-sandboxes/v$SBX_VERSION"
+    sbx_version=$(sed -n 's/^version  *//p' devel/docker-sandboxes/Portfile)
+    artifacts_dir="$HOME/.cache/docker-sandboxes/v$sbx_version"
 fi
 
 if [ -f "$artifacts_dir/DockerSandboxes-darwin.tar.gz" ]; then
