@@ -1,39 +1,23 @@
-# docker, docker-buildx-plugin, docker-compose-plugin
+# docker-buildx-plugin, docker-compose-plugin
 
-All three ports also exist in the official MacPorts tree. They are kept here
-because they differ from the official ports in three ways:
+Both ports also exist in the official MacPorts tree. They are kept here because
+they differ from the official ports in three ways:
 
-1. **Plugin discovery.** This `docker` is patched to look for CLI plugins under
-   the MacPorts prefix, so plugins installed by MacPorts work with no
-   `config.json` change.
+1. **Versions.** The official ports are updated irregularly and have been
+   months behind upstream.
 2. **Standalone commands.** `docker-buildx` and `docker-compose` are also
    installed in `${prefix}/bin`. Many scripts still call `docker-compose`.
-3. **Completions and notes.** Bash, Fish and Zsh completions for all three,
-   and `port notes` with setup hints.
+3. **Completions.** Bash, Fish and Zsh completions for the standalone commands.
+
+They also install Docker's own arm64 binaries instead of building from source.
+
+`docker` itself, the Docker CLI, comes from the official tree. That port
+follows upstream closely and already looks for plugins under the MacPorts
+prefix, so there is no override for it here.
 
 `scripts/check-upstream.py` reports when the official tree catches up with a
 version. That alone is not a reason to drop an override; see
 [maintenance.md](../maintenance.md#dropping-an-override).
-
-## docker
-
-- Built from source (`github.com/docker/cli`) with the `golang` PortGroup.
-  Upstream vendors its Go modules, so the build does not download any.
-- `post-patch` rewrites two paths in `cli-plugins/manager/manager_unix.go`:
-  `/usr/local/lib/` becomes `${prefix}/lib/` and `/usr/local/libexec/` becomes
-  `${prefix}/libexec/`. Both patterns end with a slash so that the first one
-  does not also match `/usr/local/libexec`. The CLI then searches:
-  - `${prefix}/lib/docker/cli-plugins`
-  - `${prefix}/libexec/docker/cli-plugins`
-  - `/usr/lib/docker/cli-plugins`
-  - `/usr/libexec/docker/cli-plugins`
-  - and, as always, `cli-plugins/` in the active Docker config directory
-- The version is injected with
-  `-X github.com/docker/cli/cli/version.Version=${version}`.
-- Man pages are generated with `go-md2man` (except `dockerd.8`, since there is
-  no daemon on macOS). The upstream Bash, Fish and Zsh completions are
-  installed.
-- `go.toolchain_min` follows the Go version in upstream's `Dockerfile`.
 
 ## docker-buildx-plugin
 
@@ -64,17 +48,24 @@ version. That alone is not a reason to drop an override; see
 
 ## When a plugin is not found
 
-No configuration is needed when:
+The standalone `docker-buildx` and `docker-compose` commands do not go through
+Docker's plugin discovery and always work. MacPorts' `docker` uses the first
+match in:
 
-- you run this overlay's `docker` and installed the plugins with the same
-  MacPorts prefix;
-- the plugins are in `cli-plugins/` of the active Docker config directory
-  (normally `~/.docker/cli-plugins/`);
-- you only use the standalone `docker-buildx` and `docker-compose` commands,
-  which do not go through Docker's plugin discovery.
+1. `cli-plugins/` in the active Docker config directory, normally
+   `~/.docker/cli-plugins/`
+2. the directories in `cliPluginsExtraDirs` in `config.json`
+3. `/usr/local/lib/docker/cli-plugins` and
+   `/usr/local/libexec/docker/cli-plugins`
+4. `${prefix}/lib/docker/cli-plugins` and
+   `${prefix}/libexec/docker/cli-plugins`, where these ports install
 
-Otherwise, first check which client you are actually running. Another `docker`
-(for example Docker Desktop's) may come first in `PATH`:
+So no configuration is needed, but a plugin that another installer left in one
+of the first three places wins over the port. The last command under
+[Checking an installation](#checking-an-installation) shows which file is used.
+
+If a plugin is not found at all, check which client you are running. Another
+`docker` (for example Docker Desktop's) may come first in `PATH`:
 
 ```sh
 command -v docker
@@ -84,10 +75,9 @@ docker compose version
 ```
 
 None of these needs a running daemon. If the client does not search the
-directory that holds the plugins (an unpatched `docker`, a different MacPorts
-prefix, or a custom plugin directory), add that directory to
-`cliPluginsExtraDirs` in the active `config.json`, normally
-`~/.docker/config.json`:
+directory that holds the plugins (a `docker` from elsewhere, or a different
+MacPorts prefix), add that directory to `cliPluginsExtraDirs` in the active
+`config.json`, normally `~/.docker/config.json`:
 
 ```json
 {
@@ -106,7 +96,7 @@ prefix, or a custom plugin directory), add that directory to
   `cli-plugins/` is the one searched automatically.
 
 Run `docker buildx version` again to confirm; the daemon does not need a
-restart. The same hints are in `port notes docker`.
+restart.
 
 ## Checking an installation
 
@@ -121,9 +111,6 @@ docker info --format '{{range .ClientInfo.Plugins}}{{.Name}} {{.Path}}{{"\n"}}{{
 
 On top of the general steps in [maintenance.md](../maintenance.md):
 
-- **docker:** check that both paths patched in
-  `cli-plugins/manager/manager_unix.go` still exist, and sync
-  `go.toolchain_min` with upstream's `Dockerfile`.
 - **buildx:** compare the sha256 with upstream's `checksums-signed.txt`.
   Regenerate the completions from the Linux binary of the same release and
   update `files/` if they changed. Update the checksums that

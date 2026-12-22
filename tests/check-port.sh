@@ -20,7 +20,7 @@ rm -f PortIndex PortIndex.quick
 index_output=$(portindex)
 printf '%s\n' "$index_output"
 printf '%s\n' "$index_output" | grep -Eq '^Ports failed:[[:space:]]+0[[:space:]]*$' || exit 1
-printf '%s\n' "$index_output" | grep -Eq '^Ports successfully parsed:[[:space:]]+6[[:space:]]*$' || exit 1
+printf '%s\n' "$index_output" | grep -Eq '^Ports successfully parsed:[[:space:]]+4[[:space:]]*$' || exit 1
 
 check_port() {
     port_name="$1"
@@ -47,10 +47,8 @@ check_port() {
 }
 
 check_port "docker-sandboxes" "0.57.0"
-check_port "docker" "29.10.2"
 check_port "docker-buildx-plugin" "0.39.1"
 check_port "docker-compose-plugin" "5.8.1"
 check_port "forgejo-runner" "13.3.0"
-check_port "forgejo-cli" "0.7.0"
 
-echo "PASS: all 6 overlay ports validated successfully"
+echo "PASS: all 4 overlay ports validated successfully"

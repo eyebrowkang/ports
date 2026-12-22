@@ -33,7 +33,7 @@ RUN curl -fsSL "https://github.com/macports/macports-base/releases/download/v${M
 
 ENV PATH=/opt/local/bin:/opt/local/sbin:$PATH
 
-# The overlay's Portfiles use PortGroups (golang, cargo) that live in the
+# The overlay's Portfiles use PortGroups (golang) that live in the
 # official ports tree, not in macports-base. Ship just _resources plus the
 # ports the overlay depends on as a second source, so PortGroup lookups and
 # `port lint` dependency checks resolve without rsyncing the whole tree.
@@ -44,8 +44,7 @@ ENV PATH=/opt/local/bin:/opt/local/sbin:$PATH
 RUN git clone --depth 1 --filter=blob:none --sparse \
         https://github.com/macports/macports-ports.git /opt/mp-resources \
     && cd /opt/mp-resources \
-    && git sparse-checkout set _resources lang/go textproc/go-md2man \
-           lang/rust devel/cargo archivers/zlib devel/openssl3 \
+    && git sparse-checkout set _resources lang/go devel/docker \
     && rm -rf /opt/mp-resources/.git \
     && chmod -R a+rX /opt/mp-resources \
     && printf 'file:///opt/mp-resources [default]\n' > /opt/local/etc/macports/sources.conf \

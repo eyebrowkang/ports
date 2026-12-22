@@ -14,12 +14,10 @@ port，其余软件照常用官方树。
 
 | Port | 类型 | 内容 |
 | :--- | :--- | :--- |
-| `docker` | 覆盖 | 从源码构建的 Docker CLI。不用改 `config.json` 就能找到 MacPorts 安装的 CLI 插件。带手册页和 Bash/Fish/Zsh 补全。 |
 | `docker-buildx-plugin` | 覆盖 | Docker 官方的 arm64 Buildx 二进制，作为 CLI 插件安装，另有独立命令 `docker-buildx` 和补全。 |
 | `docker-compose-plugin` | 覆盖 | Docker 官方的 arm64 Compose 二进制，作为 CLI 插件安装，另有独立命令 `docker-compose` 和补全。 |
 | `docker-sandboxes` | 新增 | Docker Sandboxes（`sbx`），Docker 官方预编译包。在 microVM 里运行 agent，不需要 Docker Engine。仅限 Apple Silicon、macOS 14 及以上。 |
 | `forgejo-runner` | 新增 | [Forgejo Actions runner](https://code.forgejo.org/forgejo/runner)，从源码构建（上游只发布 Linux 二进制）。 |
-| `forgejo-cli` | 覆盖 | Forgejo 命令行客户端 [`fj`](https://codeberg.org/forgejo-contrib/forgejo-cli)，从源码构建，自带 libgit2。 |
 
 **覆盖**指官方树里有同名 port。MacPorts 使用第一个包含该 port 的源，所以把本源放在前面时，用的是这里的版本。
 当前版本见各个 `Portfile`（或运行 `port info <port>`）。
@@ -50,7 +48,7 @@ rsync://rsync.macports.org/macports/release/tarballs/ports.tar.gz [default]
 
 ```sh
 sudo port sync
-port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Portfile
+port file forgejo-runner    # .../sources/ports.utlas.de/macports/ports/devel/forgejo-runner/Portfile
 ```
 
 之后 `sudo port selfupdate` 和 `sudo port sync` 会把本源和官方源一起更新。
@@ -75,23 +73,22 @@ port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Por
 
 ## 安装 ports
 
-### Docker CLI、Buildx 和 Compose
+### Docker Buildx 和 Compose
 
 ```sh
-sudo port install docker docker-buildx-plugin docker-compose-plugin
-docker --version
+sudo port install docker-buildx-plugin docker-compose-plugin
 docker buildx version
 docker compose version
 docker-buildx version     # 独立命令同样可用
 docker-compose version
 ```
 
-查看版本不需要 daemon。要运行容器，需要一个 Docker daemon，例如 `sudo port install colima && colima start`，
+两者都依赖 Docker CLI，也就是官方树里的 `docker`。上面的命令不需要 daemon。要运行容器，需要一个 Docker daemon，例如 `sudo port install colima && colima start`，
 或者用 `export DOCKER_HOST=ssh://user@host` 连接远程引擎。
 
-打过补丁的 `docker` 不需要任何配置，就能找到同一 MacPorts 前缀下安装的插件，以及 `~/.docker/cli-plugins/`
-里的插件。如果 `PATH` 里排在前面的是另一个 `docker`，见
-[docs/ports/docker.md](docs/ports/docker.md#when-a-plugin-is-not-found)（英文）。
+MacPorts 的 `docker` 不需要任何配置就能找到这两个插件。如果 `PATH` 里排在前面的是另一个 `docker`，或者实际用的是
+别处的旧插件，见
+[docs/ports/docker-plugins.md](docs/ports/docker-plugins.md#when-a-plugin-is-not-found)（英文）。
 
 ### Docker Sandboxes
 
@@ -114,16 +111,6 @@ forgejo-runner generate-config > config.yml
 
 以日常用户运行 runner。注册方法和 host 标签的 job 见
 [docs/ports/forgejo-runner.md](docs/ports/forgejo-runner.md)（英文）。
-
-### Forgejo CLI
-
-```sh
-sudo port install forgejo-cli       # 从源码构建，构建时会下载 crates
-fj version
-fj -H <forgejo host> auth add-key   # 粘贴在 /user/settings/applications 创建的 token
-```
-
-登录、token 的存放位置和 shell 补全见 [docs/ports/forgejo-cli.md](docs/ports/forgejo-cli.md)（英文）。
 
 ### 升级
 
@@ -168,6 +155,6 @@ docs/              各 port 的说明、维护和发布文档
 
 ## 许可
 
-本仓库的 Portfile、脚本、测试和文档采用 [MIT 许可](LICENSE)。安装的软件保留各自的许可：Docker CLI、Buildx 和
-Compose 是 Apache-2.0，Docker Sandboxes 是专有许可，Forgejo Runner 是 GPL-3.0-or-later，forgejo-cli 是
-Apache-2.0 或 MIT。本仓库和同步源只发布配方，软件本身从上游下载。
+本仓库的 Portfile、脚本、测试和文档采用 [MIT 许可](LICENSE)。安装的软件保留各自的许可：Docker Buildx 和
+Compose 是 Apache-2.0，Docker Sandboxes 是专有许可，Forgejo Runner 是 GPL-3.0-or-later。本仓库和同步源只发布
+配方，软件本身从上游下载。

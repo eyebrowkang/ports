@@ -48,10 +48,4 @@ else
     echo "Notice: /artifacts/forgejo-runner.tar.gz not found; skipping forgejo-runner build stage test"
 fi
 
-if [ -f /artifacts/forgejo-cli.tar.gz ]; then
-    sh tests/stage-forgejo-cli.sh /artifacts/forgejo-cli.tar.gz
-else
-    echo "Notice: /artifacts/forgejo-cli.tar.gz not found; skipping forgejo-cli build stage test"
-fi
-
 echo "=== All checks passed successfully ==="

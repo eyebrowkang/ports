@@ -17,12 +17,10 @@ Docker, Inc. or Forgejo.
 
 | Port | Kind | What it provides |
 | :--- | :--- | :--- |
-| `docker` | override | Docker CLI built from source. Finds CLI plugins installed by MacPorts without any `config.json` change. Man pages and Bash/Fish/Zsh completions. |
 | `docker-buildx-plugin` | override | Docker's official arm64 Buildx binary as a CLI plugin, plus a standalone `docker-buildx` command and completions. |
 | `docker-compose-plugin` | override | Docker's official arm64 Compose binary as a CLI plugin, plus a standalone `docker-compose` command and completions. |
 | `docker-sandboxes` | new | Docker Sandboxes (`sbx`), Docker's official prebuilt bundle. Runs agents in microVMs; no Docker Engine needed. Apple Silicon, macOS 14 or later. |
 | `forgejo-runner` | new | [Forgejo Actions runner](https://code.forgejo.org/forgejo/runner), built from source (upstream ships Linux binaries only). |
-| `forgejo-cli` | override | [`fj`](https://codeberg.org/forgejo-contrib/forgejo-cli), a command line client for Forgejo, built from source with a bundled libgit2. |
 
 *Override* means the official tree has a port of the same name. MacPorts uses
 the first source that has a port, so with this source listed first, these
@@ -59,7 +57,7 @@ Keep `[default]` on the official line; do not add it to this one. Then sync:
 
 ```sh
 sudo port sync
-port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Portfile
+port file forgejo-runner    # .../sources/ports.utlas.de/macports/ports/devel/forgejo-runner/Portfile
 ```
 
 From now on `sudo port selfupdate` and `sudo port sync` update this source
@@ -98,25 +96,24 @@ older version, `port upgrade` will not downgrade; reinstall with
 
 ## Installing the ports
 
-### Docker CLI, Buildx and Compose
+### Docker Buildx and Compose
 
 ```sh
-sudo port install docker docker-buildx-plugin docker-compose-plugin
-docker --version
+sudo port install docker-buildx-plugin docker-compose-plugin
 docker buildx version
 docker compose version
 docker-buildx version     # the standalone commands work too
 docker-compose version
 ```
 
-These need no daemon to check versions. To run containers you need a Docker
+Both depend on `docker`, the Docker CLI, which comes from the official tree.
+These commands need no daemon. To run containers you need a Docker
 daemon, for example `sudo port install colima && colima start`, or a remote
 engine with `export DOCKER_HOST=ssh://user@host`.
 
-The patched `docker` finds plugins installed with the same MacPorts prefix,
-and plugins in `~/.docker/cli-plugins/`, without configuration. If another
-`docker` comes first in your `PATH`, see
-[docs/ports/docker.md](docs/ports/docker.md#when-a-plugin-is-not-found).
+MacPorts' `docker` finds the plugins without configuration. If another `docker`
+comes first in your `PATH`, or an older plugin is used instead, see
+[docs/ports/docker-plugins.md](docs/ports/docker-plugins.md#when-a-plugin-is-not-found).
 
 ### Docker Sandboxes
 
@@ -139,17 +136,6 @@ forgejo-runner generate-config > config.yml
 
 Run the runner as your normal user. Registration and host-label jobs are
 described in [docs/ports/forgejo-runner.md](docs/ports/forgejo-runner.md).
-
-### Forgejo CLI
-
-```sh
-sudo port install forgejo-cli       # builds from source; downloads crates
-fj version
-fj -H <forgejo host> auth add-key   # paste a token from /user/settings/applications
-```
-
-See [docs/ports/forgejo-cli.md](docs/ports/forgejo-cli.md) for login details,
-where the token is stored and shell completions.
 
 ### Upgrading
 
@@ -200,7 +186,6 @@ runner, so a Portfile that does not parse fails the check.
 
 The Portfiles, scripts, tests and documentation in this repository are under
 the [MIT License](LICENSE). The software they install keeps its own license:
-Docker CLI, Buildx and Compose are Apache-2.0, Docker Sandboxes is proprietary,
-Forgejo Runner is GPL-3.0-or-later, and forgejo-cli is Apache-2.0 or MIT. This
-repository and its sync source distribute recipes only; the software itself is
-downloaded from its upstream.
+Docker Buildx and Compose are Apache-2.0, Docker Sandboxes is proprietary, and
+Forgejo Runner is GPL-3.0-or-later. This repository and its sync source
+distribute recipes only; the software itself is downloaded from its upstream.

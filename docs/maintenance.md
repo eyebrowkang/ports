@@ -2,9 +2,7 @@
 
 This overlay follows upstream releases; it does not review or change what
 upstream ships. When upstream publishes a macOS binary, the port installs it
-unchanged. When it does not, the port builds from source. `docker` is the
-deliberate exception: it is built from source to keep the plugin path patch
-(see [ports/docker.md](ports/docker.md)).
+unchanged. When it does not, the port builds from source.
 
 Two rules apply throughout:
 
@@ -37,7 +35,6 @@ variables add deeper checks for one port each:
 | `BUILDX_BINARY=/path/to/buildx-vX.Y.Z.darwin-arm64` | buildx `destroot` staging and layout |
 | `SBX_TARBALL=/path/to/DockerSandboxes-darwin.tar.gz` | sbx `destroot` staging and layout |
 | `FORGEJO_RUNNER_DISTFILE=/path/to/vX.Y.Z.tar.gz` | a real forgejo-runner build (needs network access) |
-| `FORGEJO_CLI_DISTFILE=/path/to/vX.Y.Z.tar.gz` | a real forgejo-cli build (needs network access) |
 
 Every check must pass. They prove syntax, required fields, the index, the
 `destroot` layout and that upstream bytes are installed unchanged; the build
@@ -57,8 +54,7 @@ to parse on macOS fails the pull request.
 
    | Kind | Ports | Version is in |
    | :--- | :--- | :--- |
-   | Go source (`golang` PortGroup) | docker, forgejo-runner | `go.setup <path> <version> v` |
-   | Rust source (`cargo` PortGroup) | forgejo-cli | `version` |
+   | Go source (`golang` PortGroup) | forgejo-runner | `go.setup <path> <version> v` |
    | Prebuilt upstream binary | docker-buildx-plugin, docker-compose-plugin, docker-sandboxes | `version` |
 
    Set `revision` back to `0` when the version changes.
@@ -73,14 +69,14 @@ to parse on macOS fails the pull request.
 
    Where upstream publishes checksums, compare the sha256.
 4. **Do the port-specific checks** in its page under [ports/](ports/): the
-   docker patch, Go and Rust toolchain minimums, the sbx file list, and so on.
+   buildx completions, the Go toolchain minimum, the sbx file list, and so on.
 5. **Update the tests:** the expected version in `tests/check-port.sh`, and
    for sbx `SBX_VERSION` in `tests/run-all.sh`; for buildx, the checksums in
    `tests/check-buildx-layout.py`.
 6. **Run the tests**, including the deeper check for the port you changed.
 7. **Commit** with a [Conventional Commits](https://www.conventionalcommits.org/)
-   message such as `feat(docker): update to 29.10.2`. Several ports can go
-   into one commit (`feat: update docker to 29.10.2 and buildx to 0.39.1`);
+   message such as `feat(docker-buildx-plugin): update to 0.39.1`. Several ports
+   can go into one commit (`feat: update buildx to 0.39.1 and compose to 5.8.1`);
    mention layout changes in the body.
 
 If an update needs user action (stopping a daemon, migrating a setting), add
@@ -92,7 +88,7 @@ it to the port's `notes`.
    1. upstream publishes a macOS binary: install it unchanged (like
       docker-sandboxes or docker-buildx-plugin);
    2. upstream is Go or Rust source: build it with the PortGroup (like
-      forgejo-runner or forgejo-cli);
+      forgejo-runner);
    3. the official tree has an outdated port: copy its directory, keep its
       patches and `files/`, then update it.
 2. **Write `<category>/<name>/Portfile`**, with patches and other files in
@@ -128,8 +124,9 @@ MacPorts uses the first source that has a port, so an override keeps
 shadowing the official port even after the official one is newer.
 `check-upstream.py` reports when the official version has caught up.
 
-Do not drop an override automatically. Check whether what it adds (patches,
-completions, symlinks, notes) is still needed:
+Do not drop an override automatically. Read the official Portfile and check
+whether what the override adds (patches, completions, symlinks, notes) is still
+missing there and still needed:
 
 - If not, remove the port directory, its line in `tests/check-port.sh` (and
   the expected count), its entry in `check-upstream.py`, its rows in both
@@ -143,9 +140,8 @@ the official version is lower, they need to reinstall the port.
 
 - **`revision`:** bump it when the installed files change without a version
   change; reset it to `0` when the version changes.
-- **Build-time network access:** forgejo-runner and forgejo-cli download
-  modules and crates while building. That works with MacPorts' default
-  `sandbox_network no`.
+- **Build-time network access:** forgejo-runner downloads Go modules while
+  building. That works with MacPorts' default `sandbox_network no`.
 - **Zero-filled copies:** on some filesystems `cp` produces files full of
   zeros (a `copy_file_range` issue). If the repository reads as zeros inside a
   container, copy it with `tar cf - . | tar xf - -C <dst>` and mount the copy.

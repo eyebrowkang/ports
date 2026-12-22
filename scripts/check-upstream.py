@@ -22,14 +22,12 @@ REPO = Path(__file__).resolve().parent.parent
 # port name -> (upstream repository, regex that extracts the version from the Portfile)
 # `owner/repo` is a GitHub repository; `host/owner/repo` uses the Forgejo/Gitea API.
 # golang PortGroup ports keep the version in `go.setup <path> <version> v`,
-# the others (prebuilt, cargo PortGroup) in `version <x>`.
+# the prebuilt ones in `version <x>`.
 PORTS = {
-    "docker": ("docker/cli", r"^go\.setup\s+\S+\s+(\S+)\s"),
     "docker-buildx-plugin": ("docker/buildx", r"^version\s+(\S+)"),
     "docker-compose-plugin": ("docker/compose", r"^version\s+(\S+)"),
     "docker-sandboxes": ("docker/sbx-releases", r"^version\s+(\S+)"),
     "forgejo-runner": ("code.forgejo.org/forgejo/runner", r"^go\.setup\s+\S+\s+(\S+)\s"),
-    "forgejo-cli": ("codeberg.org/forgejo-contrib/forgejo-cli", r"^version\s+(\S+)"),
 }
 
 UA = {"User-Agent": "macports-overlay-upstream-check"}

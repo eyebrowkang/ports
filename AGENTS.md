@@ -8,8 +8,8 @@ under `publish/` or `.github/`.
 ## Layout
 
 ```text
-devel/<port>/Portfile, files/   docker, docker-buildx-plugin, docker-compose-plugin,
-                                docker-sandboxes, forgejo-runner, forgejo-cli
+devel/<port>/Portfile, files/   docker-buildx-plugin, docker-compose-plugin,
+                                docker-sandboxes, forgejo-runner
 publish/build.sh                index, pack and sign the sync source
 publish/ci/                     MacPorts setup on the GitHub macOS runner
 .github/workflows/publish.yml   builds on PRs, signs and publishes on main
@@ -26,7 +26,7 @@ docs/                           maintenance, publishing, local checkout, ports/<
 python3 scripts/check-upstream.py       # which ports are behind
 python3 tests/test-check-upstream.py    # after changing check-upstream.py
 tests/run-in-docker.sh                  # lint, metadata and portindex for all ports
-SBX_TARBALL=... BUILDX_BINARY=... FORGEJO_RUNNER_DISTFILE=... FORGEJO_CLI_DISTFILE=... \
+SBX_TARBALL=... BUILDX_BINARY=... FORGEJO_RUNNER_DISTFILE=... \
     tests/run-in-docker.sh              # deeper checks, one variable per port
 shellcheck publish/build.sh publish/ci/install-macports.sh
 ```
