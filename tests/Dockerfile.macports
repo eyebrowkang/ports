@@ -3,7 +3,7 @@
 # nothing here proves any macOS runtime behaviour.
 FROM debian:bookworm-slim
 
-ARG MACPORTS_VERSION=2.12.6
+ARG MACPORTS_VERSION=2.12.7
 
 # registry.so bakes an RPATH into the vendored sqlite under the build tree, so a
 # plain `rm -rf` of the source leaves `port` unable to load its registry. The
