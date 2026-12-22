@@ -72,14 +72,16 @@ The default platforms are Apple Silicon on darwin 20 to 25 and 27 (macOS 11 to
 15, 26 and 27). A client on any other platform finds no index for itself and
 runs `portindex` locally, which is automatic.
 
-Two details matter for clients:
+These details matter for clients:
 
 - **File times are the export time.** Do not set them to the commit time. A
   client whose index is less than a day old updates it with an incremental
   `portindex`, which only rereads Portfiles newer than the index; merging a
   branch with older commits would then be missed.
 - **The tarball is owned by root**, because an `https://` source is extracted
-  as root.
+  as root, **and readable by everyone**. Clients keep the file modes, and
+  commands such as `port info` run as an ordinary user. `build.sh` sets the
+  modes and stops if an entry is not readable.
 
 `portindex` must report `Ports failed: 0` for every platform, or the build
 stops.

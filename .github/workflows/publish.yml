@@ -52,10 +52,10 @@ jobs:
           SECKEY: ${{ secrets.PORTS_SIGNIFY_SECKEY }}
         run: |
           [ -n "$SECKEY" ] || { echo "secret PORTS_SIGNIFY_SECKEY is not set" >&2; exit 1; }
-          umask 077
           key=$RUNNER_TEMP/ports.sec
           trap 'rm -f "$key"' EXIT
-          printf '%s\n' "$SECKEY" > "$key"
+          # Only the key file: the umask must not reach the published files.
+          (umask 077; printf '%s\n' "$SECKEY" > "$key")
           PATH=/opt/local/bin:$PATH ports/publish/build.sh -o "$RUNNER_TEMP/out" -s "$key" -v "$GITHUB_WORKSPACE/mpbb/index_vars"
           cat "$RUNNER_TEMP/out/site/manifest"
       - name: Upload to the snapshot release

@@ -18,6 +18,7 @@
 # Platforms are <darwin major>_<arch> (default: Apple Silicon, darwin 20-27).
 # With -v, platforms that have an mpbb index_vars file there use it.
 set -eu
+umask 022
 
 PLATFORMS_DEFAULT="20_arm 21_arm 22_arm 23_arm 24_arm 25_arm 27_arm"
 
@@ -101,9 +102,16 @@ for plat in "$@"; do
     cp "$site/$dir/PortIndex" "$site/$dir/PortIndex.quick" "$work/ports/$dir/"
 done
 
-# 3. The tarball, owned by root (an https:// source is extracted as root).
+# 3. The tarball, owned by root (an https:// source is extracted as root) and
+#    readable by everyone: clients keep these modes, and port also runs as an
+#    ordinary user.
+chmod -R u=rwX,go=rX "$work/ports"
 # shellcheck disable=SC2086 # intentional word splitting
 tar -C "$work" $tar_owner -cf - ports | gzip -9 -n > "$site/ports.tar.gz"
+if tar -tvzf "$site/ports.tar.gz" | grep -Ev '^(d......r.x|-......r..)'; then
+    echo "$0: the entries above are not readable by everyone" >&2
+    exit 1
+fi
 if [ -n "$pubkey" ]; then
     cp "$pubkey" "$site/"
 fi
