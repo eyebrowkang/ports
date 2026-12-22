@@ -60,6 +60,8 @@ port file docker    # .../sources/ports.utlas.de/macports/ports/devel/docker/Por
 - **用 HTTPS 代替 rsync。** 如果出站的 TCP 873 端口不通，把这一行换成 `https://ports.utlas.de/ports.tar.gz`。
   MacPorts 2.12.7 在这条路径上有个 bug：非交互运行（脚本、launchd、`-q`）且没加 `-v` 时会报
   `can't read "verboseflag"`。在终端里运行或加 `-v` 没问题；修复会随 MacPorts 2.13.0 发布。rsync 不受影响。
+- **HTTPS：第一次同步失败后找不到 port。** 如果第一次同步失败（例如还没信任公钥），MacPorts 之后会一直认为这个源
+  已是最新，`port sync` 什么也不做。运行一次 `sudo port -v -f sync` 即可。
 - **公钥的信任范围。** tarball 和索引在 GitHub Actions 里签名，私钥作为仓库 secret 保存；镜像服务器上没有密钥，
   也伪造不了文件。`pubkeys.conf` 里的公钥也会用来校验二进制包（本项目不发布二进制包）。信任一个 ports 源本来就等于信任它的
   Portfile（MacPorts 以 root 权限执行它们），所以这把公钥没有扩大信任范围。

@@ -115,10 +115,12 @@ protocol:
    verification fails (for example during an upload), wait for the next run.
 3. Reject a bundle whose `built_at` in `manifest` is not newer than the one
    being served, so an old bundle cannot be replayed.
-4. Extract into a new directory and verify the inner signatures. Then switch
-   the served directory atomically (for example a `current` symlink replaced
-   with `mv -T`). Keep a few old builds so that clients in the middle of a sync
-   can finish.
+4. Extract into a new directory and verify the inner signatures. Set the
+   modification time of `ports.tar.gz` to now: `https://` clients skip a
+   tarball whose `Last-Modified` is older than their last sync, even if that
+   sync fetched the previous build. Then switch the served directory
+   atomically (for example a `current` symlink replaced with `mv -T`). Keep a
+   few old builds so that clients in the middle of a sync can finish.
 5. Point the rsync module and the web root at the switched path. rsyncd
    resolves a module's path once per connection and a web server once per
    request, so clients always see one complete build.

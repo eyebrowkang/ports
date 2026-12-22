@@ -72,6 +72,10 @@ Good to know:
   this path: run non-interactively (scripts, launchd, `-q`) and without `-v`,
   it fails with `can't read "verboseflag"`. It works in a terminal or with
   `-v`; the fix ships with MacPorts 2.13.0. rsync is not affected.
+- **HTTPS: ports missing after a failed first sync.** If the first sync fails,
+  for example because the key was not trusted yet, MacPorts takes the source as
+  up to date from then on and `port sync` finds nothing to do. Run
+  `sudo port -v -f sync` once.
 - **What the key is trusted for.** The tarball and the indexes are signed in
   GitHub Actions with a key kept as a repository secret; the mirrors hold no
   keys and cannot forge files. Keys listed in `pubkeys.conf` are also accepted
