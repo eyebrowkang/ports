@@ -38,7 +38,7 @@ if [ -n "${SBX_TARBALL:-}" ]; then
 fi
 if [ -n "${FORGEJO_RUNNER_DISTFILE:-}" ]; then
     [ -f "$FORGEJO_RUNNER_DISTFILE" ] || { echo "FORGEJO_RUNNER_DISTFILE not found: $FORGEJO_RUNNER_DISTFILE" >&2; exit 1; }
-    go_image="${FORGEJO_RUNNER_GO_IMAGE:-golang:1.26}"
+    go_image="${FORGEJO_RUNNER_GO_IMAGE:-golang:1.27}"
     goroot_dir=$(mktemp -d /tmp/forgejo-runner-go-XXXXXX)
     docker pull -q "$go_image" >/dev/null
     go_cid=$(docker create "$go_image")
