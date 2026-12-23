@@ -1,10 +1,11 @@
-"""Offline regression checks for Runner's parallel release branches."""
+"""Offline regression checks for upstream and official version lookups."""
 import contextlib
 import io
 import runpy
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 
 scout = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/check-upstream.py"))
@@ -45,11 +46,54 @@ class RunnerReleaseTest(unittest.TestCase):
         with patch.dict(scout["main"].__globals__, {
             "upstream_latest": lambda _: ("12.13.3", "test"),
             "local_version": lambda _: "13.2.2",
-            "official_macports": lambda _: None,
+            "official_macports": lambda _: (None, None),
         }), contextlib.redirect_stdout(out):
             self.assertEqual(scout["main"](), 2)
         self.assertIn("UNKNOWN", out.getvalue())
         self.assertNotIn("to update", out.getvalue())
+
+
+class OfficialLookupTest(unittest.TestCase):
+    def check(self, response, latest="1.0.0"):
+        def get(url):
+            self.assertIn("ports.macports.org/", url)
+            if isinstance(response, Exception):
+                raise response
+            return response
+
+        out = io.StringIO()
+        with patch.dict(scout["main"].__globals__, {
+            "get": get,
+            "upstream_latest": lambda _: (latest, "test"),
+            "local_version": lambda _: "1.0.0",
+        }), contextlib.redirect_stdout(out):
+            status = scout["main"](["docker-buildx-plugin"])
+        return status, out.getvalue()
+
+    def test_incomplete_lookup_is_not_success(self):
+        for response in (TimeoutError(), {}, {"version": None}):
+            with self.subTest(response=response):
+                status, output = self.check(response)
+                self.assertEqual(status, 2)
+                self.assertIn("UNKNOWN", output)
+                self.assertNotIn("not in the official tree", output)
+                self.assertNotIn("everything checked is up to date", output)
+
+    def test_lookup_failure_preserves_upstream_update(self):
+        status, output = self.check(TimeoutError(), "1.1.0")
+        self.assertEqual(status, 2)
+        self.assertIn("1.0.0 -> 1.1.0", output)
+
+    def test_missing_port_is_a_valid_result(self):
+        status, output = self.check(HTTPError("", 404, "Not Found", {}, None))
+        self.assertEqual(status, 0)
+        self.assertIn("not in the official tree", output)
+
+    def test_two_failures_count_one_port(self):
+        status, output = self.check(HTTPError("", 503, "Unavailable", {}, None), None)
+        self.assertEqual(status, 2)
+        self.assertIn("UNKNOWN (HTTP 503)", output)
+        self.assertIn("1 could not be compared: docker-buildx-plugin", output)
 
 
 if __name__ == "__main__":
