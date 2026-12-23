@@ -20,19 +20,19 @@ jobs:
     permissions:
       contents: write # the snapshot release
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: ports
           persist-credentials: false
       # Only the PortGroups etc. of the official tree, as the default source.
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: macports/macports-ports
           path: official
           sparse-checkout: _resources
           persist-credentials: false
       # Per-platform variables for portindex -p, as the official indexes use.
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: macports/mpbb
           path: mpbb
