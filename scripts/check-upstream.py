@@ -124,20 +124,23 @@ def forgejo_runner_latest(repo):
 
 
 def official_macports(port):
-    """The version in the official ports tree.
+    """Return (official version or None if absent, lookup error or None).
 
     Once the official port catches up, consider dropping the override here:
     MacPorts uses the first port with a given name, so ours keeps shadowing it.
     """
     try:
         d = get(f"https://ports.macports.org/api/v1/ports/{port}/")
-        return d.get("version")
+        version = d.get("version")
+        if not isinstance(version, str) or not version.strip():
+            return None, "missing version"
+        return version, None
     except urllib.error.HTTPError as e:
         if e.code == 404:
-            return None  # not in the official tree (e.g. docker-sandboxes)
-        return f"query failed: HTTP {e.code}"
+            return None, None  # not in the official tree (e.g. docker-sandboxes)
+        return None, f"HTTP {e.code}"
     except Exception as e:  # noqa: BLE001
-        return f"query failed: {type(e).__name__}"
+        return None, type(e).__name__
 
 
 def vkey(v):
@@ -161,30 +164,34 @@ def main(only=()):
         print(f"no such port: {', '.join(sorted(set(only) - set(PORTS)))}")
         return 2
     checked = {port: entry for port, entry in PORTS.items() if not only or port in only}
-    failed = []
+    failed = set()
     for port, (repo, _) in checked.items():
         local = local_version(port)
         latest, source = upstream_latest(repo)
-        official = official_macports(port)
+        official, error = official_macports(port)
 
         print(f"--- {port} ---")
         print(f"  this repo        : {local}")
         print(f"  upstream latest  : {latest}   [{source}]")
-        print(f"  official MacPorts: {official if official else '(not in the official tree)'}")
+        if error:
+            print(f"  official MacPorts: UNKNOWN ({error})")
+            failed.add(port)
+        else:
+            print(f"  official MacPorts: {official or '(not in the official tree)'}")
 
         if not STABLE_VERSION.fullmatch(local or "") or not STABLE_VERSION.fullmatch(latest or ""):
-            failed.append(port)
+            failed.add(port)
             print("  !! UNKNOWN: no comparable stable version here or upstream")
         elif local != latest and vkey(local) > vkey(latest):
-            failed.append(port)
+            failed.add(port)
             print("  !! UNKNOWN: the version here is newer than upstream; not downgrading")
         elif local != latest:
             print(f"  >> outdated: {local} -> {latest}")
             stale.append((port, local, latest))
         else:
-            print("  up to date.")
+            print("  up to date with upstream.")
 
-        if official and not str(official).startswith("query failed") and local:
+        if official and local:
             try:
                 if vkey(official) >= vkey(local):
                     print(
@@ -203,7 +210,7 @@ def main(only=()):
     elif not failed:
         print(f"everything checked is up to date.")
     if failed:
-        print(f"{len(failed)} could not be compared: {', '.join(failed)}")
+        print(f"{len(failed)} could not be compared: {', '.join(sorted(failed))}")
     print()
     print("Note: only version numbers were checked; nothing was downloaded, checksummed or tested.")
     print("=== done (nothing was modified) ===")
