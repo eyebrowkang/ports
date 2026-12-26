@@ -51,9 +51,9 @@ The standalone `docker-buildx` and `docker-compose` commands do not go through
 Docker's plugin discovery and always work. MacPorts' `docker` uses the first
 match in:
 
-1. `cli-plugins/` in the active Docker config directory, normally
+1. the directories in `cliPluginsExtraDirs` in `config.json`, in array order
+2. `cli-plugins/` in the active Docker config directory, normally
    `~/.docker/cli-plugins/`
-2. the directories in `cliPluginsExtraDirs` in `config.json`
 3. `/usr/local/lib/docker/cli-plugins` and
    `/usr/local/libexec/docker/cli-plugins`
 4. `${prefix}/lib/docker/cli-plugins` and
@@ -89,7 +89,9 @@ MacPorts prefix), add that directory to `cliPluginsExtraDirs` in the active
 - Use the directory that actually contains `docker-buildx` and
   `docker-compose`.
 - Merge the key into the existing file. Keep `auths`, `credsStore` and the
-  rest; if the array exists, append to it.
+  rest. Appending the directory preserves the priority of existing entries.
+  To override a stale copy in another extra directory, put the MacPorts
+  directory before it. This affects every plugin in that directory.
 - `DOCKER_CONFIG` or `docker --config <dir>` selects a different config
   directory (`--config` wins). Edit the `config.json` there; its
   `cli-plugins/` is the one searched automatically.
