@@ -4,6 +4,7 @@
   "extends": ["config:recommended", ":semanticCommits"],
   "enabledManagers": ["custom.regex", "dockerfile", "github-actions"],
   "vulnerabilityAlerts": { "enabled": false },
+  "prHourlyLimit": 0,
   "ignorePaths": [],
   "customManagers": [
     {
@@ -89,10 +90,10 @@
       "semanticCommitType": "ci"
     },
     {
-      "description": "Renovate is released several times a day",
+      "description": "Renovate is released several times a day. All of the first day of the month, not schedule:monthly (before 4 AM): GitHub starts the workflow hours late",
       "matchPackageNames": ["ghcr.io/renovatebot/renovate"],
       "semanticCommitType": "ci",
-      "extends": ["schedule:monthly"]
+      "schedule": ["* * 1 * *"]
     },
     {
       "description": "publish/ci/install-macports.sh installs the package for macOS 15: another runner needs changes there first",
