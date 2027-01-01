@@ -38,7 +38,7 @@ jobs:
           [ -n "$RENOVATE_TOKEN" ] || { echo "secret RENOVATE_TOKEN is not set" >&2; exit 1; }
           docker run --rm -e LOG_LEVEL -e RENOVATE_TOKEN -e RENOVATE_REPOSITORIES -e RENOVATE_ONBOARDING \
             -e RENOVATE_GIT_AUTHOR -e RENOVATE_ALLOWED_COMMANDS -e RENOVATE_CUSTOM_ENV_VARIABLES \
-            ghcr.io/renovatebot/renovate:45.48.3@sha256:98fb74b537d1e94fe8d599af5f27ef04d64e592d642356f03a45e45bda1afea0
+            ghcr.io/renovatebot/renovate:45.61.0@sha256:0f16f4775c300d3edb661f6c93842921ff0a19bf1400bef28aad93bc4b7957aa
   comment:
     # The pull requests belong to the owner of the token, whom GitHub does not
     # notify of their own activity. This comment does, and says whether the
